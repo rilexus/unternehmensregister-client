@@ -184,3 +184,7 @@ If a search from the command line can't find an element, the client saves a repo
 | `pnpm download:si`      | Builds the project, and downloads and reads one company's structured register content. |
 | `pnpm build`            | Compiles `src` to `dist`.                                                              |
 | `pnpm check`            | Runs lint, type check, and tests.                                                      |
+
+## License
+
+[MIT](LICENSE)
