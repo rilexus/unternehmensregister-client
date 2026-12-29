@@ -4,6 +4,28 @@ Fills in the ["Alle Bereiche" search form](https://www.unternehmensregister.de/d
 
 It uses [`@rilexus/browser`](https://github.com/rilexus/browser) to control Chrome.
 
+## Install
+
+The package installs from GitHub and builds itself during the installation. It needs Node.js 22.12 or later, and Google Chrome.
+
+With pnpm, first allow the package and `@rilexus/browser` to run their builds in your project's `package.json`:
+
+```json
+{
+  "pnpm": {
+    "onlyBuiltDependencies": ["@rilexus/browser", "unternehmensregister-client"]
+  }
+}
+```
+
+Then install a release by its tag, such as `v0.1.0`:
+
+```sh
+pnpm add github:rilexus/unternehmensregister-client#v0.1.0
+```
+
+With npm, run `npm install` with the same address.
+
 ## Usage
 
 ```ts
@@ -184,6 +206,19 @@ If a search from the command line can't find an element, the client saves a repo
 | `pnpm download:si`      | Builds the project, and downloads and reads one company's structured register content. |
 | `pnpm build`            | Compiles `src` to `dist`.                                                              |
 | `pnpm check`            | Runs lint, type check, and tests.                                                      |
+| `pnpm release`          | Releases a new version.                                                                |
+
+## Release a new version
+
+Commit your changes on `main`, then run the command with the part of the version to increase:
+
+```sh
+pnpm release patch # Or minor, or major.
+```
+
+The command stops if you have uncommitted changes, if `origin/main` has commits that you don't have, or if `pnpm check` fails. Otherwise, it updates the version in `package.json`, commits the change, adds a tag such as `v0.1.1`, and pushes the commit and the tag to GitHub.
+
+Projects that pin a version keep it until you change the tag in their `package.json`.
 
 ## License
 

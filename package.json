@@ -4,6 +4,10 @@
   "private": true,
   "license": "MIT",
   "description": "Browser flows for the Unternehmensregister, the German company register",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rilexus/unternehmensregister-client.git"
+  },
   "type": "module",
   "exports": {
     ".": {
@@ -19,7 +23,8 @@
   },
   "packageManager": "pnpm@10.33.2",
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
     "search:all-areas": "pnpm --silent build && node dist/cli.js search",
     "read:register": "pnpm --silent build && node dist/cli.js register",
     "download:si": "pnpm --silent build && node dist/cli.js download-si",
@@ -27,7 +32,8 @@
     "test": "vitest run",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "release": "node scripts/release.js"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
