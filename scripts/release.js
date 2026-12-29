@@ -1,6 +1,6 @@
 // Releases a new version to GitHub: pnpm release <patch|minor|major>
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 /** Runs a command and shows its output. */
 const run = (/** @type {string} */ command, /** @type {string[]} */ ...args) =>
@@ -25,15 +25,25 @@ if (git("status", "--porcelain")) fail("Commit or stash your changes first.");
 git("fetch", "--quiet", "--tags", "origin", "main");
 if (git("rev-list", "HEAD..origin/main")) fail("Pull the new commits from origin/main first.");
 
+// The version in the install instructions. Other versions in the README are only examples.
+const installVersion =
+  /(?<=^Then install a release by its tag, such as `|unternehmensregister-client#)v\d+\.\d+\.\d+/gm;
+const readme = readFileSync("README.md", "utf8");
+if (readme.match(installVersion)?.length !== 2) {
+  fail("Expected two versions in the README's install instructions. Update scripts/release.js.");
+}
+
 try {
   run("pnpm", "check");
 } catch {
   fail("The checks failed, so nothing was released.");
 }
 
-// Updates package.json, commits it, and adds the tag.
-run("npm", "version", bump, "--message", "v%s");
+run("npm", "version", bump, "--no-git-tag-version");
 const tag = `v${JSON.parse(readFileSync("package.json", "utf8")).version}`;
+writeFileSync("README.md", readme.replace(installVersion, tag));
+run("git", "commit", "--quiet", "--message", tag, "package.json", "README.md");
+run("git", "tag", "--annotate", tag, "--message", tag);
 try {
   // Atomic, so the remote never gets the commit without the tag.
   run("git", "push", "--atomic", "origin", "main", tag);

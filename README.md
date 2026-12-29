@@ -236,7 +236,7 @@ Commit your changes on `main`, then run the command with the part of the version
 pnpm release patch # Or minor, or major.
 ```
 
-The command stops if you have uncommitted changes, if `origin/main` has commits that you don't have, or if `pnpm check` fails. Otherwise, it updates the version in `package.json`, commits the change, adds a tag such as `v0.1.1`, and pushes the commit and the tag to GitHub.
+The command stops if you have uncommitted changes, if `origin/main` has commits that you don't have, or if `pnpm check` fails. Otherwise, it updates the version in `package.json` and in the install instructions of this README, commits the changes, adds a tag such as `v0.1.1`, and pushes the commit and the tag to GitHub.
 
 Projects that pin a version keep it until you change the tag in their `package.json`.
 
