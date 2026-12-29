@@ -1,6 +1,6 @@
 # unternehmensregister-client
 
-Fills in the ["Alle Bereiche" search form](https://www.unternehmensregister.de/de/suche/alle-bereiche) of the Unternehmensregister, the German company register, in a visible Chrome window, clicks **Suchen**, and returns the first page of results.
+Fills in the ["Alle Bereiche" search form](https://www.unternehmensregister.de/de/suche/alle-bereiche) of the Unternehmensregister, the German company register, in a Chrome window, clicks **Suchen**, and returns the first page of results.
 
 It uses [`@rilexus/browser`](https://github.com/rilexus/browser) to control Chrome.
 
@@ -55,6 +55,26 @@ From the command line, pass the same input as JSON. The results go to stdout as 
 pnpm install
 pnpm search:all-areas '{"companyName":"Siemens","states":["BY"]}'
 ```
+
+## Run without a window
+
+To run a command in headless Chrome, set `HEADLESS=1`:
+
+```sh
+HEADLESS=1 pnpm search:all-areas '{"companyName":"Siemens","states":["BY"]}'
+```
+
+The command uses a separate profile, `~/.unternehmensregister-client/chrome-profile-headless`, and quits Chrome at the end. Run one headless command at a time, because the first one to finish quits Chrome for the others.
+
+In code, pass the argument and a separate profile to `openBrowser()`, and quit Chrome at the end:
+
+```ts
+const browser = await openBrowser({ profileDir: "/path/to/profile", args: ["--headless=new"] });
+// Run your flows.
+await browser.quit();
+```
+
+`browser.close()` only disconnects, so this Chrome keeps running in the background. To quit it, call `browser.quit()` instead.
 
 ## Input
 
