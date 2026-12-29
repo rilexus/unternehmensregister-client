@@ -1,0 +1,48 @@
+{
+  "name": "unternehmensregister-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browser flows for the Unternehmensregister, the German company register",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "pnpm@10.33.2",
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "search:all-areas": "pnpm --silent build && node dist/cli.js search",
+    "read:register": "pnpm --silent build && node dist/cli.js register",
+    "download:si": "pnpm --silent build && node dist/cli.js download-si",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@rilexus/browser": "github:rilexus/browser#v0.3.1",
+    "@xmldom/xmldom": "^0.9.12",
+    "node-html-parser": "^9.0.25",
+    "zod": "^4.6.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@rilexus/browser"
+    ]
+  }
+}

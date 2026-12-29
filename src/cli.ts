@@ -1,0 +1,35 @@
+// Runs one flow and prints its result as JSON. For the commands, see the scripts in package.json.
+import { saveReports } from "./browser.js";
+import {
+  downloadStructuredContent,
+  FlowError,
+  openBrowser,
+  readRegister,
+  searchAllAreas,
+} from "./index.js";
+
+const flows = {
+  search: searchAllAreas,
+  register: readRegister,
+  "download-si": downloadStructuredContent,
+};
+
+const [command = "", json = "{}"] = process.argv.slice(2);
+if (!Object.hasOwn(flows, command)) {
+  console.error(`Usage: node dist/cli.js <${Object.keys(flows).join("|")}> '<input as JSON>'`);
+  process.exit(1);
+}
+const input = JSON.parse(json);
+saveReports();
+const browser = await openBrowser();
+try {
+  // The tab stays open after this process ends. The flow validates the input.
+  const result = await flows[command as keyof typeof flows](await browser.newTab(), input);
+  console.log(JSON.stringify(result, null, 2));
+} catch (error) {
+  if (!(error instanceof FlowError)) throw error;
+  console.error(error.message);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}
