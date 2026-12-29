@@ -9,6 +9,7 @@ import {
   findForm,
   pickFromList,
   submit,
+  waitForFormOrCookieBanner,
 } from "./form.js";
 import { readResults } from "./results.js";
 
@@ -92,10 +93,13 @@ export const searchAllAreas = defineFlow({
       // this search too.
       await page.send("Network.deleteCookies", { name: "SEARCH_PARAMS", url: SEARCH_URL });
       await page.navigate(SEARCH_URL);
-      await findForm(page);
+      await waitForFormOrCookieBanner(page);
     });
-    await step("dismiss the cookie dialog", () => dismissCookieBanner(page));
-    // Look the form up again, since the page can replace it when the dialog closes.
+    await step("dismiss the cookie dialog", async () => {
+      // The page replaces the form some time after the dialog closes, which can lose values and
+      // clicks. A new load has the choice from the start.
+      if (await dismissCookieBanner(page)) await page.navigate(SEARCH_URL);
+    });
     const form = await step("find the form", () => findForm(page));
 
     const texts = {

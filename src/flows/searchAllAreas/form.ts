@@ -13,36 +13,48 @@ const NECESSARY_COOKIES = {
 
 /** Waits until React handles the form. Values entered earlier can be lost. */
 export async function findForm(page: Page): Promise<string> {
-  return page.waitFor(
+  return page.waitFor(() => getReadyForm(page), { timeout: 30_000 });
+}
+
+/** Waits for the form, or for the cookie dialog, which hides the form from role queries. */
+export async function waitForFormOrCookieBanner(page: Page): Promise<void> {
+  await page.waitFor(
     async () => {
-      const form = await page.getByRole("search");
-      const isReady = await page.evaluateOn(
-        form,
-        `function () { return Object.keys(this).some((key) => key.startsWith("__reactProps$")); }`,
-      );
-      if (!isReady) throw new Error("The search form isn't ready.");
-      return form;
+      if (await page.queryByRole("button", NECESSARY_COOKIES)) return;
+      await getReadyForm(page);
     },
     { timeout: 30_000 },
   );
 }
 
+async function getReadyForm(page: Page): Promise<string> {
+  const form = await page.getByRole("search");
+  const isReady = await page.evaluateOn(
+    form,
+    `function () { return Object.keys(this).some((key) => key.startsWith("__reactProps$")); }`,
+  );
+  if (!isReady) throw new Error("The search form isn't ready.");
+  return form;
+}
+
 /**
  * Accepts only the necessary cookies when the cookie dialog shows, since the dialog blocks the form.
  * The site remembers the choice in the Chrome profile, so the dialog usually shows only once.
+ * Returns whether the dialog showed.
  */
-export async function dismissCookieBanner(page: Page): Promise<void> {
+export async function dismissCookieBanner(page: Page): Promise<boolean> {
   // The dialog can appear after the form does.
   const button = await page
     .findByRole("button", { ...NECESSARY_COOKIES, timeout: 2_000 })
     .catch(() => null);
-  if (!button) return;
+  if (!button) return false;
   await moveAndClick(page, button);
   await page.waitFor(async () => {
     if (await page.queryByRole("button", NECESSARY_COOKIES)) {
       throw new Error("The cookie dialog is still open.");
     }
   });
+  return true;
 }
 
 /** Replaces a text field's value and checks that the page kept it. */
