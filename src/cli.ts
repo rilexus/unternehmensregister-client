@@ -34,13 +34,14 @@ saveReports();
 const headless = process.env.HEADLESS === "1";
 const browser = await (headless ? openHeadlessBrowser() : openBrowser());
 try {
-  // Unless Chrome is headless, the tab stays open after this process ends. The flow validates the input.
-  const result = await flows[command as keyof typeof flows](await browser.newTab(), input);
+  // The flow validates the input.
+  const result = await flows[command as keyof typeof flows](await browser.openTab(), input);
   console.log(JSON.stringify(result, null, 2));
 } catch (error) {
   if (!(error instanceof FlowError)) throw error;
   console.error(error.message);
   process.exitCode = 1;
 } finally {
-  await (headless ? browser.quit() : browser.close());
+  // Closes the tab, and quits Chrome unless a person has another page open in it.
+  await (headless ? browser.quit() : browser.finish());
 }
