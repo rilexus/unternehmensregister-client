@@ -18,10 +18,10 @@ With pnpm, first allow the package and `@rilexus/browser` to run their builds in
 }
 ```
 
-Then install a release by its tag, such as `v0.3.1`:
+Then install a release by its tag, such as `v0.4.0`:
 
 ```sh
-pnpm add github:rilexus/unternehmensregister-client#v0.3.1
+pnpm add github:rilexus/unternehmensregister-client#v0.4.0
 ```
 
 With npm, run `npm install` with the same address.
