@@ -101,13 +101,21 @@ export interface Entry {
 const COURT_ROLE = "288";
 const ADMINISTRATIVE_ROLES = [COURT_ROLE, "215"];
 
+/** For files without comments, which otherwise give only the code. */
+const ROLE_LABELS: Record<string, string> = {
+  "086": "Geschäftsführer(in)",
+  "252": "Persönlich haftende(r) Gesellschafter(in)",
+  "275": "Kommanditist(in)",
+};
+
 /** Reads the XML of a structured register content (SI) file. */
 export function parseStructuredContent(xml: string): StructuredContent {
   const root = new DOMParser().parseFromString(xml, "text/xml").documentElement;
   const procedure = find(root, "grunddaten", "verfahrensdaten");
   const data = find(root, "fachdatenRegister");
   const basics = find(data, "basisdatenRegister");
-  const company = find(basics, "rechtstraeger");
+  // The software of some courts, such as Flensburg, lists the company only as a participant.
+  const company = find(basics, "rechtstraeger") ?? findCompany(procedure, data);
   const name = text(company, "bezeichnung", "bezeichnung.aktuell");
   if (root?.localName !== "nachricht.reg.0400003" || !name) {
     throw new Error("The XML isn't structured register content in a known format.");
@@ -115,6 +123,10 @@ export function parseStructuredContent(xml: string): StructuredContent {
 
   const instance = find(procedure, "instanzdaten");
   const file = find(instance, "aktenzeichen", "auswahl_aktenzeichen", "aktenzeichen.strukturiert");
+  // Without a structured case number, the company's own entry has it, such as `HRA 123 FL`.
+  const registration = /^(\S+)\s+(.+)$/.exec(
+    text(company, "registereintragung", "registernummer") ?? "",
+  );
   const extract = find(data, "auszug");
   const extra = find(data, "auswahl_zusatzangaben");
   const entryCount = text(extract, "anzahlEintragungen");
@@ -122,8 +134,8 @@ export function parseStructuredContent(xml: string): StructuredContent {
     name,
     legalForm: coded(find(company, "angabenZurRechtsform", "rechtsform")),
     court: parseCourt(procedure) ?? label(find(instance, "auswahl_instanzbehoerde", "gericht")),
-    registerType: text(file, "register", "code"),
-    registerNumber: text(file, "laufendeNummer"),
+    registerType: text(file, "register", "code") ?? registration?.[1] ?? null,
+    registerNumber: text(file, "laufendeNummer") ?? registration?.[2] ?? null,
     seat: text(company, "sitz", "ort"),
     address: parseAddress(find(company, "anschrift")),
     purpose: text(basics, "gegenstand"),
@@ -145,6 +157,15 @@ export function parseStructuredContent(xml: string): StructuredContent {
     entryCount: entryCount ? Number(entryCount) : null,
     retrieved: text(extract, "abrufdatum"),
   };
+}
+
+function findCompany(procedure: Element | null, data: Element | null): Element | null {
+  const companyRole = text(data, "betroffenerRechtstraeger", "ref.rollennummer");
+  if (!companyRole) return null;
+  const participation = children(procedure, "beteiligung").find((item) =>
+    children(item, "rolle").some((role) => text(role, "rollennummer") === companyRole),
+  );
+  return find(participation ?? null, "beteiligter", "auswahl_beteiligter", "organisation");
 }
 
 /** The court's plain name. The label of its code can contain more, such as its departments. */
@@ -180,7 +201,10 @@ function parseParticipants(procedure: Element | null, data: Element | null): Par
       role: coded(find(role, "rollenbezeichnung")),
     }));
     const numbers = numbered.map(({ number }) => number);
-    const roles = numbered.map(({ role }) => role).filter((role) => role !== null);
+    const roles = numbered
+      .map(({ role }) => role)
+      .filter((role) => role !== null)
+      .map(({ code, label }) => ({ code, label: label ?? ROLE_LABELS[code] ?? null }));
     if (numbers.includes(companyRole)) return [];
     if (roles.every(({ code }) => ADMINISTRATIVE_ROLES.includes(code))) return [];
 

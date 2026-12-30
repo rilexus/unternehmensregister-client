@@ -49,6 +49,45 @@ const document = ({ participants = "", extract = "", basics = "", extra = "" } =
 </tns:nachricht.reg.0400003>`;
 
 describe("parseStructuredContent", () => {
+  it("reads files that list the company only as a participant, without labels", () => {
+    const plain = (tag: string, value: string) => `<tns:${tag}><code>${value}</code></tns:${tag}>`;
+    const content = parseStructuredContent(`<?xml version="1.0"?>
+      <tns:nachricht.reg.0400003 xmlns:tns="http://www.xjustiz.de">
+      <tns:grunddaten><tns:verfahrensdaten>
+        <tns:instanzdaten><tns:aktenzeichen><tns:auswahl_aktenzeichen>
+          <tns:aktenzeichen.freitext>HRA 123 FL</tns:aktenzeichen.freitext>
+        </tns:auswahl_aktenzeichen></tns:aktenzeichen></tns:instanzdaten>
+        ${participation(
+          1,
+          plain("rollenbezeichnung", "287"),
+          organization(
+            "Muster GmbH &amp; Co. KG",
+            `<tns:sitz><tns:ort>Husum</tns:ort></tns:sitz>
+            <tns:registereintragung><tns:registernummer>HRA 123 FL</tns:registernummer></tns:registereintragung>`,
+          ),
+        )}
+        ${participation(2, plain("rollenbezeichnung", "288"), organization("Amtsgericht Flensburg"))}
+        ${participation(3, plain("rollenbezeichnung", "252"), organization("Muster Verwaltungs GmbH"))}
+      </tns:verfahrensdaten></tns:grunddaten>
+      <tns:fachdatenRegister>
+        <tns:betroffenerRechtstraeger><tns:ref.rollennummer>1</tns:ref.rollennummer></tns:betroffenerRechtstraeger>
+        <tns:basisdatenRegister/>
+      </tns:fachdatenRegister></tns:nachricht.reg.0400003>`);
+    expect(content).toMatchObject({
+      name: "Muster GmbH & Co. KG",
+      court: "Amtsgericht Flensburg",
+      registerType: "HRA",
+      registerNumber: "123 FL",
+      seat: "Husum",
+    });
+    expect(content.participants).toMatchObject([
+      {
+        name: "Muster Verwaltungs GmbH",
+        roles: [{ code: "252", label: "Persönlich haftende(r) Gesellschafter(in)" }],
+      },
+    ]);
+  });
+
   it("reads the company, and leaves out the court", () => {
     expect(
       parseStructuredContent(
