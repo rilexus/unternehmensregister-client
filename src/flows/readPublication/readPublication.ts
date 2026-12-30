@@ -1,16 +1,8 @@
 import { defineFlow, type Page } from "@rilexus/browser";
 import { z } from "zod";
 import { moveAndClick } from "../../helpers/click.js";
-import {
-  findPortalError,
-  PortalError,
-  retryPortalErrors,
-} from "../../helpers/portalError.js";
-import {
-  type Publication,
-  type SearchResults,
-  searchAllAreas,
-} from "../searchAllAreas/index.js";
+import { findPortalError, PortalError, retryPortalErrors } from "../../helpers/portalError.js";
+import { type Publication, type SearchResults, searchAllAreas } from "../searchAllAreas/index.js";
 import { type PublicationContent, parsePublicationContent } from "./content.js";
 
 const SECURITY_CHECK = { name: "Sicherheitsabfrage" };
@@ -58,14 +50,11 @@ export const readPublication = defineFlow({
         return waitForPublicationOrCheck(page);
       });
       if (isChecked) {
-        await step(
-          'wait for you to solve the "Sicherheitsabfrage" in Chrome',
-          () => waitForPerson(page),
+        await step('wait for you to solve the "Sicherheitsabfrage" in Chrome', () =>
+          waitForPerson(page),
         );
       }
-      const content = await step("read the publication", () =>
-        readContent(page),
-      );
+      const content = await step("read the publication", () => readContent(page));
       return { publication, content };
     }, sleep),
 });
@@ -81,17 +70,13 @@ export function findPublication(
     .filter(({ publication }) => publication.title === normalize(title));
   const [match] = matches;
   if (!match) {
-    const titles = publications
-      .map((publication) => `"${publication.title}"`)
-      .join(", ");
+    const titles = publications.map((publication) => `"${publication.title}"`).join(", ");
     throw new Error(
       `No publication "${title}" on this date. The register lists: ${titles || "nothing"}.`,
     );
   }
   if (matches.length > 1) {
-    throw new Error(
-      `The register lists ${matches.length} publications "${title}" on this date.`,
-    );
+    throw new Error(`The register lists ${matches.length} publications "${title}" on this date.`);
   }
   return match;
 }
@@ -106,13 +91,8 @@ async function openPublication(page: Page, index: number): Promise<void> {
   // The link's name can contain soft hyphens, so find the link by its position.
   const cell = (await page.findAllByTestId("label"))[index];
   const link =
-    cell &&
-    (await page.elementFrom(
-      cell,
-      "function () { return this.querySelector('a'); }",
-    ));
-  if (!link)
-    throw new Error("The results page no longer shows the publication.");
+    cell && (await page.elementFrom(cell, "function () { return this.querySelector('a'); }"));
+  if (!link) throw new Error("The results page no longer shows the publication.");
   await moveAndClick(page, link);
 }
 
@@ -144,10 +124,7 @@ async function waitForPerson(page: Page): Promise<void> {
 
 export async function findCheckBox(page: Page): Promise<string> {
   const box = await page.findByRole("checkbox", SECURITY_CHECK_BOX);
-  const label = await page.elementFrom(
-    box,
-    "function () { return this.closest('label'); }",
-  );
+  const label = await page.elementFrom(box, "function () { return this.closest('label'); }");
   return label ?? box;
 }
 
@@ -155,10 +132,7 @@ export async function findCheckBox(page: Page): Promise<string> {
 export async function showCheckBox(page: Page): Promise<void> {
   const box = await page.findByRole("checkbox", SECURITY_CHECK_BOX);
   // The real checkbox is visually hidden. Its label is what the person sees.
-  const label = await page.elementFrom(
-    box,
-    "function () { return this.closest('label'); }",
-  );
+  const label = await page.elementFrom(box, "function () { return this.closest('label'); }");
   await page.scrollIntoView(label ?? box);
 }
 
@@ -171,8 +145,7 @@ export async function readContent(page: Page): Promise<PublicationContent> {
         element,
         "function () { return { html: this.outerHTML, text: this.innerText }; }",
       );
-      if (!content.text.trim())
-        throw new Error("The page shows no content for the publication.");
+      if (!content.text.trim()) throw new Error("The page shows no content for the publication.");
       return content;
     },
     PAGE_TIMEOUT,
@@ -184,10 +157,7 @@ export async function readContent(page: Page): Promise<PublicationContent> {
 async function getContent(page: Page): Promise<string> {
   // It has no role, name, or test ID, but its first child, a hidden hint, has a test ID.
   const hint = await page.getByTestId("scroll-info-content");
-  const element = await page.elementFrom(
-    hint,
-    "function () { return this.parentElement; }",
-  );
+  const element = await page.elementFrom(hint, "function () { return this.parentElement; }");
   if (!element) throw new Error("The page shows no publication.");
   return element;
 }
@@ -202,13 +172,10 @@ async function waitUnlessPortalError<T>(
   action: () => Promise<T>,
   timeout: number,
 ): Promise<T> {
-  const result = await page.waitFor(
-    async () => (await findPortalError(page)) ?? action(),
-    {
-      timeout,
-      interval: 250,
-    },
-  );
+  const result = await page.waitFor(async () => (await findPortalError(page)) ?? action(), {
+    timeout,
+    interval: 250,
+  });
   // Returned instead of thrown above, since `waitFor` tries again after an error.
   if (result instanceof PortalError) throw result;
   return result;
