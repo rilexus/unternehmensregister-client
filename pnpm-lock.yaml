@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@rilexus/browser':
-        specifier: github:rilexus/browser#v0.6.0
-        version: https://codeload.github.com/rilexus/browser/tar.gz/0d203d8b6ced0423aeb8d8b410c37d905365bf97(zod@4.6.7)
+        specifier: github:rilexus/browser#v0.7.0
+        version: https://codeload.github.com/rilexus/browser/tar.gz/47bb26ce330a0b2b950326819c0208915f7a0aee(zod@4.6.7)
       '@xmldom/xmldom':
         specifier: ^0.9.12
         version: 0.9.12
@@ -118,9 +118,9 @@ packages:
   '@oxc-project/types@0.164.0':
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
 
-  '@rilexus/browser@https://codeload.github.com/rilexus/browser/tar.gz/0d203d8b6ced0423aeb8d8b410c37d905365bf97':
-    resolution: {tarball: https://codeload.github.com/rilexus/browser/tar.gz/0d203d8b6ced0423aeb8d8b410c37d905365bf97}
-    version: 0.6.0
+  '@rilexus/browser@https://codeload.github.com/rilexus/browser/tar.gz/47bb26ce330a0b2b950326819c0208915f7a0aee':
+    resolution: {tarball: https://codeload.github.com/rilexus/browser/tar.gz/47bb26ce330a0b2b950326819c0208915f7a0aee}
+    version: 0.7.0
     engines: {node: '>=22.12.0'}
     peerDependencies:
       zod: ^4.0.0
@@ -747,7 +747,7 @@ snapshots:
 
   '@oxc-project/types@0.164.0': {}
 
-  '@rilexus/browser@https://codeload.github.com/rilexus/browser/tar.gz/0d203d8b6ced0423aeb8d8b410c37d905365bf97(zod@4.6.7)':
+  '@rilexus/browser@https://codeload.github.com/rilexus/browser/tar.gz/47bb26ce330a0b2b950326819c0208915f7a0aee(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 

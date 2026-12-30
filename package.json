@@ -47,7 +47,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@rilexus/browser": "github:rilexus/browser#v0.6.0",
+    "@rilexus/browser": "github:rilexus/browser#v0.7.0",
     "@xmldom/xmldom": "^0.9.12",
     "node-html-parser": "^9.0.25",
     "zod": "^4.6.7"
