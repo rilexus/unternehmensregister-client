@@ -27,6 +27,8 @@
     "prepare": "npm run build",
     "search:all-areas": "pnpm --silent build && node dist/cli.js search",
     "read:register": "pnpm --silent build && node dist/cli.js register",
+    "list:documents": "pnpm --silent build && node dist/cli.js documents",
+    "download:documents": "pnpm --silent build && node dist/cli.js download-documents",
     "download:si": "pnpm --silent build && node dist/cli.js download-si",
     "typecheck": "tsc",
     "test": "vitest run",

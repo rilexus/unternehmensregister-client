@@ -1,6 +1,12 @@
-import type { Page } from "@rilexus/browser";
-import { describe, expect, it } from "vitest";
-import { explainPortalError, findPortalError, PortalError } from "./portalError.js";
+import { FlowError, type Page } from "@rilexus/browser";
+import { describe, expect, it, vi } from "vitest";
+import {
+  ATTEMPTS,
+  explainPortalError,
+  findPortalError,
+  PortalError,
+  retryPortalErrors,
+} from "./portalError.js";
 
 const SITE = "https://www.unternehmensregister.de";
 
@@ -38,5 +44,32 @@ describe("explainPortalError", () => {
   it("replaces an error only on an error page", async () => {
     await expect(explainPortalError(pageAt("/de/error"), fail)).rejects.toThrow(PortalError);
     await expect(explainPortalError(pageAt("/de/suche"), fail)).rejects.toThrow("No element.");
+  });
+});
+
+describe("retryPortalErrors", () => {
+  const sleep = async () => {};
+  const unavailable = new PortalError("502");
+
+  it("tries again until the action works", async () => {
+    const action = vi.fn().mockRejectedValueOnce(unavailable).mockResolvedValue("file");
+    expect(await retryPortalErrors(action, sleep)).toBe("file");
+    expect(action).toHaveBeenCalledTimes(2);
+  });
+
+  it("recognizes an error from inside a step", async () => {
+    const wrapped = new FlowError(["search"], unavailable);
+    const action = vi.fn().mockRejectedValueOnce(wrapped).mockResolvedValue("file");
+    expect(await retryPortalErrors(action, sleep)).toBe("file");
+  });
+
+  it.each([
+    ["the last attempt", unavailable, ATTEMPTS],
+    ["a refused request", new PortalError("refused", { refused: true }), 1],
+    ["another error", new Error("No element."), 1],
+  ])("gives up after %s", async (_, error, calls) => {
+    const action = vi.fn().mockRejectedValue(error);
+    await expect(retryPortalErrors(action, sleep)).rejects.toBe(error);
+    expect(action).toHaveBeenCalledTimes(calls);
   });
 });

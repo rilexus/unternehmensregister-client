@@ -137,6 +137,76 @@ The flow runs a new search for the EUID, because the page depends on the token o
 
 For all fields, see [`readRegister.ts`](src/flows/readRegister/readRegister.ts).
 
+## List a company's filed documents
+
+To list the documents that are filed for a company, such as its articles of association and its lists of shareholders, pass its EUID:
+
+```ts
+import { listDocuments } from "unternehmensregister-client";
+
+const { register, documents } = await listDocuments(page, { euid: "DER1101.HRB58414" });
+
+console.log(register.name);
+for (const { title, folders } of documents) console.log(folders.join(" > "), title);
+```
+
+From the command line:
+
+```sh
+pnpm --silent list:documents '{"euid":"DER1101.HRB58414"}'
+```
+
+The flow opens the document view (DK) and all of its folders. It doesn't download any document. If the site shows an error page, the flow starts again with a new search, up to three times in total. `register` is the result of `readRegister`, and each entry in `documents` has the following fields:
+
+| Field     | Value                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| `title`   | The document's title, such as `Anmeldung vom 05.08.2026`.                                                |
+| `folders` | The names of the folders that lead to the document, from the outermost to the innermost.                 |
+| `id`      | The page's ID for the document. It stays the same in a later search, but the site doesn't document that. |
+
+The register shows some documents in several folders. The list then has an entry for each folder, all with the same `id`.
+
+## Download filed documents
+
+To download filed documents of a company, pass their IDs from `listDocuments`, and a folder:
+
+```ts
+import { downloadDocuments, listDocuments } from "unternehmensregister-client";
+
+const euid = "DER1101.HRB58414";
+const { documents } = await listDocuments(page, { euid });
+const articles = documents.filter(({ title }) => title.startsWith("Gesellschaftsvertrag"));
+
+const { downloaded, failed } = await downloadDocuments(page, {
+  euid,
+  ids: articles.map(({ id }) => id),
+  directory: "downloads",
+});
+for (const { path, format } of downloaded) console.log(path, format);
+for (const { document, reason } of failed) console.error(document.title, reason);
+```
+
+From the command line:
+
+```sh
+pnpm --silent download:documents '{"euid":"DER1101.HRB58414","ids":["<id>","<id>"],"directory":"downloads"}'
+```
+
+The flow downloads each document as a PDF, or as a TIFF if the register has no PDF, as for many documents from before 2021. It downloads a document once, even if you pass its ID several times. It returns the following:
+
+| Field        | Value                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| `downloaded` | Each `document` from the list, with the file's absolute `path` and its `format`: `pdf`, `tif`, or `tiff`. |
+| `failed`     | Each `document` that the flow couldn't download, with the `reason`.                                       |
+| `register`   | The result of `readRegister`.                                                                             |
+
+- **The flow tries again.** The site often answers a download with a 502 error a few times in a row, so the flow tries each document up to three times. Each new try starts with a new search, because the download needs a new token. If the site refuses a request, the flow stops, and keeps the files that it already saved.
+- **Check `failed`.** If some documents fail, the flow still succeeds, and the command still exits with code 0.
+- **You can follow the progress.** To get each entry of `downloaded` as soon as its file is complete, pass `onReport` as an option.
+- **The flow names the files.** The site gives all documents of a company the same file name, so the flow builds a name from the EUID, the title, and a short code for the ID, such as `DER1101.HRA27542_Anmeldung_vom_29.08.2024_a8e73dc1.pdf`. If you download a document again, the new file replaces the old one.
+- **The documents can contain personal data**, such as names, birth dates, and signatures. Follow data protection law when you store or share them.
+- **Don't download anything else** in the client's Chrome while the flow runs.
+
 ## Download and read the structured register content
 
 The structured register content (SI) is an XML file in the XJustiz format, the data standard of the German courts. To download and read it, pass the EUID and a folder:
@@ -204,14 +274,17 @@ To add or change a lookup, follow the [query priority](https://github.com/rilexu
 
 These lookups skip the priority on purpose. If you add one, explain why in a code comment.
 
-| Lookup                                                                                                     | Why                                                                             |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Test ID `hidden_input` in [`form.ts`](src/flows/searchAllAreas/form.ts)                                    | The field that holds the submitted date is hidden, so it has no role or name    |
-| `aria-controls` in [`form.ts`](src/flows/searchAllAreas/form.ts)                                           | It leads from the "Bundesländer" button to its panel, whose own ID is generated |
-| Test ID `companyHeader` in [`readRegister.ts`](src/flows/readRegister/readRegister.ts)                     | A row's accessible name is all of its text, so the flow uses its position       |
-| Test ID `registerDocumentDownloadComponent` in [`readRegister.ts`](src/flows/readRegister/readRegister.ts) | The list's name contains a number that changes                                  |
-| Test ID `searchResultTable` in [`results.ts`](src/flows/searchAllAreas/results.ts)                         | The results table has no accessible name                                        |
-| Test IDs and tags in `parseResults` and `parseRegister`                                                    | They parse saved HTML, which has no accessibility tree                          |
+| Lookup                                                                                                     | Why                                                                                  |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Test ID `hidden_input` in [`form.ts`](src/flows/searchAllAreas/form.ts)                                    | The field that holds the submitted date is hidden, so it has no role or name         |
+| `aria-controls` in [`form.ts`](src/flows/searchAllAreas/form.ts)                                           | It leads from the "Bundesländer" button to its panel, whose own ID is generated      |
+| Test ID `companyHeader` in [`readRegister.ts`](src/flows/readRegister/readRegister.ts)                     | A row's accessible name is all of its text, so the flow uses its position            |
+| Test ID `registerDocumentDownloadComponent` in [`readRegister.ts`](src/flows/readRegister/readRegister.ts) | The list's name contains a number that changes                                       |
+| Test ID `searchResultTable` in [`results.ts`](src/flows/searchAllAreas/results.ts)                         | The results table has no accessible name                                             |
+| `aria-expanded` in [`listDocuments.ts`](src/flows/listDocuments/listDocuments.ts)                          | The queries can't filter by state, and the flow needs the closed folders             |
+| Test ID `Dokumente zum Rechtsträger` in [`listDocuments.ts`](src/flows/listDocuments/listDocuments.ts)     | `readMain` waits for a test ID, and this one belongs to the outermost folder         |
+| Test IDs in [`downloadDocuments.ts`](src/flows/downloadDocuments/downloadDocuments.ts)                     | Titles repeat, and only the hidden ID field shows which document the form belongs to |
+| Test IDs and tags in `parseResults`, `parseRegister`, and `parseDocuments`                                 | They parse saved HTML, which has no accessibility tree                               |
 
 ## Repair a broken lookup
 
@@ -219,14 +292,16 @@ If a search from the command line can't find an element, the client saves a repo
 
 ## Scripts
 
-| Command                 | Description                                                                            |
-| ----------------------- | -------------------------------------------------------------------------------------- |
-| `pnpm search:all-areas` | Builds the project and runs one search.                                                |
-| `pnpm read:register`    | Builds the project and reads one company's register information.                       |
-| `pnpm download:si`      | Builds the project, and downloads and reads one company's structured register content. |
-| `pnpm build`            | Compiles `src` to `dist`.                                                              |
-| `pnpm check`            | Runs lint, type check, and tests.                                                      |
-| `pnpm release`          | Releases a new version.                                                                |
+| Command                   | Description                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm search:all-areas`   | Builds the project and runs one search.                                                |
+| `pnpm read:register`      | Builds the project and reads one company's register information.                       |
+| `pnpm list:documents`     | Builds the project and lists one company's filed documents.                            |
+| `pnpm download:documents` | Builds the project and downloads filed documents of one company.                       |
+| `pnpm download:si`        | Builds the project, and downloads and reads one company's structured register content. |
+| `pnpm build`              | Compiles `src` to `dist`.                                                              |
+| `pnpm check`              | Runs lint, type check, and tests.                                                      |
+| `pnpm release`            | Releases a new version.                                                                |
 
 ## Release a new version
 
