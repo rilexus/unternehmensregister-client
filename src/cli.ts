@@ -8,6 +8,7 @@ import {
   FlowError,
   listDocuments,
   openBrowser,
+  readPublication,
   readRegister,
   searchAllAreas,
 } from "./index.js";
@@ -15,6 +16,7 @@ import {
 const flows = {
   search: searchAllAreas,
   register: readRegister,
+  publication: readPublication,
   documents: listDocuments,
   "download-documents": downloadDocuments,
   "download-ad": downloadCurrentExtract,

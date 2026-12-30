@@ -137,6 +137,42 @@ The flow runs a new search for the EUID, because the page depends on the token o
 
 For all fields, see [`readRegister.ts`](src/flows/readRegister/readRegister.ts).
 
+## Read a publication
+
+To read a publication, such as a company's annual financial statements ("Jahresabschluss"), pass the company's EUID, and the publication's `title` and `date` from `searchAllAreas`:
+
+```ts
+import { readPublication } from "unternehmensregister-client";
+
+const { publication, content } = await readPublication(page, {
+  euid: "DEX1112R.HRA5877FL",
+  title: "Jahresabschluss zum Geschäftsjahr vom 01.01.2023 bis zum 31.12.2023",
+  date: "2024-08-13",
+});
+
+console.log(publication.company);
+for (const { section, header, rows } of content.tables) console.log(section, header, rows);
+```
+
+From the command line:
+
+```sh
+pnpm --silent read:publication '{"euid":"DEX1112R.HRA5877FL","title":"Jahresabschluss zum Geschäftsjahr vom 01.01.2023 bis zum 31.12.2023","date":"2024-08-13"}'
+```
+
+`publication` is the entry from the search results, and `content` has the following fields:
+
+| Field    | Value                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| `text`   | The whole publication as text.                                                                    |
+| `tables` | Each table, such as the two sides of the balance sheet, with its `section`, `header`, and `rows`. |
+| `html`   | The publication's HTML. It comes from the site, so sanitize it before you show it.                |
+
+- **You solve the security check.** The site shows a CAPTCHA, "Sicherheitsabfrage", before a publication. The flow brings the tab to the front and waits up to five minutes until you solve it. In headless Chrome, the flow fails when the check appears.
+- **The title must match exactly.** If no publication on that date has the title, the error lists the titles that the register shows. If several have it, the flow fails.
+- **The values are text.** Amounts stay as the page shows them, such as `386.695,00`, because companies format their tables differently.
+- **The flow tries again.** If the site shows an error page, the flow starts again with a new search, up to three times in total. You might need to solve the check again.
+
 ## Download a register extract
 
 To download a register extract as a PDF, pass the company's EUID and a folder. There's a flow for each kind of extract:
@@ -294,7 +330,7 @@ To read a file that you already have, use `parseStructuredContent(xml)`.
 - The flow accepts only the necessary cookies if the cookie dialog appears.
 - Each search starts with an empty form. The site remembers the last search in a cookie, which the flow deletes first.
 - The results page depends on a short-lived token, so the flow reads it in the same tab right after the search. A saved results address stops working.
-- It reads only the first page of results. It doesn't open publications or solve CAPTCHAs.
+- `searchAllAreas` reads only the first page of results, and doesn't open publications. To open one, use `readPublication`. No flow solves CAPTCHAs.
 - The site's `robots.txt` disallows crawling the search pages. Use the flow for searches that you run yourself, not for unattended bulk queries.
 - Chrome uses its own profile in `~/.unternehmensregister-client`. To use another Chromium browser, set `CHROME_PATH`.
 - A redesign of the website can break the flow.
@@ -312,10 +348,12 @@ These lookups skip the priority on purpose. If you add one, explain why in a cod
 | Test ID `companyHeader` in [`readRegister.ts`](src/flows/readRegister/readRegister.ts)                     | A row's accessible name is all of its text, so the flow uses its position            |
 | Test ID `registerDocumentDownloadComponent` in [`readRegister.ts`](src/flows/readRegister/readRegister.ts) | The list's name contains a number that changes                                       |
 | Test ID `searchResultTable` in [`results.ts`](src/flows/searchAllAreas/results.ts)                         | The results table has no accessible name                                             |
+| Test ID `label` in [`readPublication.ts`](src/flows/readPublication/readPublication.ts)                    | A title can contain soft hyphens, so the flow uses the publication's position        |
+| Test ID `scroll-info-content` in [`readPublication.ts`](src/flows/readPublication/readPublication.ts)      | The publication's container has no role, name, or test ID, but its first child does  |
 | `aria-expanded` in [`listDocuments.ts`](src/flows/listDocuments/listDocuments.ts)                          | The queries can't filter by state, and the flow needs the closed folders             |
 | Test ID `Dokumente zum Rechtsträger` in [`listDocuments.ts`](src/flows/listDocuments/listDocuments.ts)     | `readMain` waits for a test ID, and this one belongs to the outermost folder         |
 | Test IDs in [`downloadDocuments.ts`](src/flows/downloadDocuments/downloadDocuments.ts)                     | Titles repeat, and only the hidden ID field shows which document the form belongs to |
-| Test IDs and tags in `parseResults`, `parseRegister`, and `parseDocuments`                                 | They parse saved HTML, which has no accessibility tree                               |
+| Test IDs and tags in `parseResults`, `parseRegister`, `parseDocuments`, and `parsePublicationContent`      | They parse saved HTML, which has no accessibility tree                               |
 
 ## Repair a broken lookup
 
@@ -327,6 +365,7 @@ If a search from the command line can't find an element, the client saves a repo
 | ------------------------- | -------------------------------------------------------------------------------------- |
 | `pnpm search:all-areas`   | Builds the project and runs one search.                                                |
 | `pnpm read:register`      | Builds the project and reads one company's register information.                       |
+| `pnpm read:publication`   | Builds the project and reads one publication of a company.                             |
 | `pnpm list:documents`     | Builds the project and lists one company's filed documents.                            |
 | `pnpm download:documents` | Builds the project and downloads filed documents of one company.                       |
 | `pnpm download:ad`        | Builds the project and downloads one company's current register extract.               |

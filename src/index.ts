@@ -5,6 +5,7 @@ export * from "./flows/downloadCurrentExtract/index.js";
 export * from "./flows/downloadDocuments/index.js";
 export * from "./flows/downloadStructuredContent/index.js";
 export * from "./flows/listDocuments/index.js";
+export * from "./flows/readPublication/index.js";
 export * from "./flows/readRegister/index.js";
 export * from "./flows/searchAllAreas/index.js";
 export { PortalError } from "./helpers/portalError.js";
