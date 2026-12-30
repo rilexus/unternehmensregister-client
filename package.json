@@ -29,6 +29,8 @@
     "read:register": "pnpm --silent build && node dist/cli.js register",
     "list:documents": "pnpm --silent build && node dist/cli.js documents",
     "download:documents": "pnpm --silent build && node dist/cli.js download-documents",
+    "download:ad": "pnpm --silent build && node dist/cli.js download-ad",
+    "download:cd": "pnpm --silent build && node dist/cli.js download-cd",
     "download:si": "pnpm --silent build && node dist/cli.js download-si",
     "typecheck": "tsc",
     "test": "vitest run",

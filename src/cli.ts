@@ -1,6 +1,8 @@
 // Runs one flow and prints its result as JSON. For the commands, see the scripts in package.json.
 import { openHeadlessBrowser, saveReports } from "./browser.js";
 import {
+  downloadChronologicalExtract,
+  downloadCurrentExtract,
   downloadDocuments,
   downloadStructuredContent,
   FlowError,
@@ -15,6 +17,8 @@ const flows = {
   register: readRegister,
   documents: listDocuments,
   "download-documents": downloadDocuments,
+  "download-ad": downloadCurrentExtract,
+  "download-cd": downloadChronologicalExtract,
   "download-si": downloadStructuredContent,
 };
 

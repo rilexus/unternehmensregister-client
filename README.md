@@ -137,6 +137,36 @@ The flow runs a new search for the EUID, because the page depends on the token o
 
 For all fields, see [`readRegister.ts`](src/flows/readRegister/readRegister.ts).
 
+## Download a register extract
+
+To download a register extract as a PDF, pass the company's EUID and a folder. There's a flow for each kind of extract:
+
+| Flow                           | Command            | Extract                                                                                                   |
+| ------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------------- |
+| `downloadCurrentExtract`       | `pnpm download:ad` | The current extract (AD, "Aktueller Abdruck").                                                            |
+| `downloadChronologicalExtract` | `pnpm download:cd` | The chronological extract (CD, "Chronologischer Abdruck"), with the current entries and the earlier ones. |
+
+```ts
+import { downloadCurrentExtract } from "unternehmensregister-client";
+
+const { path, register } = await downloadCurrentExtract(page, {
+  euid: "DER1101.HRA27542",
+  directory: "downloads",
+});
+
+console.log(register.name, path);
+```
+
+From the command line:
+
+```sh
+pnpm --silent download:ad '{"euid":"DER1101.HRA27542","directory":"downloads"}'
+```
+
+`path` is the file's absolute path, and `register` is the result of `readRegister`. The file keeps the site's name, and replaces a file with the same name in the folder. If the site shows an error page, the flow starts again with a new search, up to three times in total.
+
+The extracts can contain personal data, such as names, birth dates, and home towns, so follow data protection law when you store or share them.
+
 ## List a company's filed documents
 
 To list the documents that are filed for a company, such as its articles of association and its lists of shareholders, pass its EUID:
@@ -253,6 +283,7 @@ A field is null when the file doesn't contain it. For the types, see [`structure
 To read a file that you already have, use `parseStructuredContent(xml)`.
 
 - **Not every company has this file.** If the register doesn't offer it, the flow fails.
+- **The flow tries again.** If the site shows an error page, the flow starts again with a new search, up to three times in total.
 - **The data is personal.** It includes names, birth dates, and home towns, so follow data protection law when you store or share it.
 - **A company can appear as a person.** Some courts record a company that way. Then `lastName` holds its name, and `firstName` is null.
 - **Download one file at a time.** Chrome has one download folder for all tabs, so don't download anything else in the client's Chrome while the flow runs.
@@ -298,6 +329,8 @@ If a search from the command line can't find an element, the client saves a repo
 | `pnpm read:register`      | Builds the project and reads one company's register information.                       |
 | `pnpm list:documents`     | Builds the project and lists one company's filed documents.                            |
 | `pnpm download:documents` | Builds the project and downloads filed documents of one company.                       |
+| `pnpm download:ad`        | Builds the project and downloads one company's current register extract.               |
+| `pnpm download:cd`        | Builds the project and downloads one company's chronological register extract.         |
 | `pnpm download:si`        | Builds the project, and downloads and reads one company's structured register content. |
 | `pnpm build`              | Compiles `src` to `dist`.                                                              |
 | `pnpm check`              | Runs lint, type check, and tests.                                                      |

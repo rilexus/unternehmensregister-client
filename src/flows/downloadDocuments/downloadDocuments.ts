@@ -4,10 +4,10 @@ import { extname, join, resolve } from "node:path";
 import { defineFlow, type Page } from "@rilexus/browser";
 import { z } from "zod";
 import { moveAndClick } from "../../helpers/click.js";
+import { clickToDownload } from "../../helpers/download.js";
 import {
   ATTEMPTS,
   explainPortalError,
-  findPortalError,
   PortalError,
   retryPortalErrors,
 } from "../../helpers/portalError.js";
@@ -127,13 +127,7 @@ async function downloadDocument(
   await mkdir(folder, { recursive: true });
   const temporary = await mkdtemp(join(folder, ".document-"));
   try {
-    const file = await page.download(temporary, () => moveAndClick(page, button), {
-      check: async () => {
-        // The address can't be read while the page changes.
-        const problem = await findPortalError(page).catch(() => null);
-        if (problem) throw problem;
-      },
-    });
+    const file = await clickToDownload(page, button, temporary);
     const path = join(folder, fileName(euid, document, extname(file)));
     await rename(file, path);
     return { path, format };

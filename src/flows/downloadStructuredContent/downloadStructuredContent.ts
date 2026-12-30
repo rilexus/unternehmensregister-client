@@ -1,9 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { defineFlow } from "@rilexus/browser";
 import { z } from "zod";
-import { moveAndClick } from "../../helpers/click.js";
-import { findPortalError } from "../../helpers/portalError.js";
-import { readRegister } from "../readRegister/index.js";
+import { downloadFromRegister } from "../../helpers/download.js";
 import { parseStructuredContent } from "./structuredContent.js";
 
 /**
@@ -11,7 +9,7 @@ import { parseStructuredContent } from "./structuredContent.js";
  * it.
  *
  * Runs `readRegister` first, and returns what it read as `register`, along with the file's `path` and
- * `content`.
+ * `content`. If the site shows an error page, it starts again with a new search.
  */
 export const downloadStructuredContent = defineFlow({
   name: "download_structured_content",
@@ -21,23 +19,13 @@ export const downloadStructuredContent = defineFlow({
     euid: z.string().trim().min(1).describe("EUID, such as DEY1206.HRB400361"),
     directory: z.string().min(1).describe("The folder to save the file in, created if needed"),
   }),
-  run: async (page, { euid, directory }, { step }) => {
-    const register = await readRegister(page, { euid });
-    const document = register.documents.find(({ code }) => code === "SI");
-    if (!document?.available) {
-      throw new Error(`The register offers no structured content (SI) for ${register.name}.`);
-    }
-    const path = await step("download the structured content", async () => {
-      const button = await page.findByRole("button", { name: document.label });
-      return page.download(directory, () => moveAndClick(page, button), {
-        check: async () => {
-          // The address can't be read while the page changes.
-          const problem = await findPortalError(page).catch(() => null);
-          if (problem) throw problem;
-        },
-      });
-    });
-    const content = await step("read the XML", async () => {
+  run: async (page, { euid, directory }, context) => {
+    const { path, register } = await downloadFromRegister(
+      page,
+      { euid, code: "SI", title: "structured content", directory },
+      context,
+    );
+    const content = await context.step("read the XML", async () => {
       try {
         return parseStructuredContent(await readFile(path, "utf8"));
       } catch (cause) {

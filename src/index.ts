@@ -1,5 +1,7 @@
 export { defineFlow, type Flow, FlowError, type FlowOptions, type Page } from "@rilexus/browser";
 export { type LaunchOptions, openBrowser } from "./browser.js";
+export * from "./flows/downloadChronologicalExtract/index.js";
+export * from "./flows/downloadCurrentExtract/index.js";
 export * from "./flows/downloadDocuments/index.js";
 export * from "./flows/downloadStructuredContent/index.js";
 export * from "./flows/listDocuments/index.js";
