@@ -171,7 +171,7 @@ pnpm --silent read:publication '{"euid":"DEX1112R.HRA5877FL","title":"Jahresabsc
 - **Flow solves the security check.** The site shows a CAPTCHA, "Sicherheitsabfrage", before a publication. The flow brings the tab to the front and solves it.
 - **The title must match exactly.** If no publication on that date has the title, the error lists the titles that the register shows. If several have it, the flow fails.
 - **The values are text.** Amounts stay as the page shows them, such as `386.695,00`, because companies format their tables differently.
-- **The flow tries again.** If the site shows an error page, the flow starts again with a new search, up to three times in total. You might need to solve the check again.
+- **The flow tries again.** If the site shows an error page, the flow starts again with a new search, up to three times in total.
 
 ## Download a register extract
 

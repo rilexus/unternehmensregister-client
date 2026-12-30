@@ -15,7 +15,7 @@ const SECURITY_CHECK_TIMEOUT = 5 * 60_000;
 /**
  * Opens one of a company's publications, such as its annual financial statements, and reads it.
  *
- * The site shows a security check (CAPTCHA) before a publication. The flow solve it: it brings
+ * The site shows a security check (CAPTCHA) before a publication. The flow solves it: it brings
  * the tab to the front, finds the box and clicks on it.
  *
  * Runs `searchAllAreas` first, because a publication's address differs in each search. If the site
@@ -50,9 +50,7 @@ export const readPublication = defineFlow({
         return waitForPublicationOrCheck(page);
       });
       if (isChecked) {
-        await step('wait for you to solve the "Sicherheitsabfrage" in Chrome', () =>
-          waitForPerson(page),
-        );
+        await step('wait "Sicherheitsabfrage" to be solved', () => solveCaptcha(page));
       }
       const content = await step("read the publication", () => readContent(page));
       return { publication, content };
@@ -109,7 +107,7 @@ async function waitForPublicationOrCheck(page: Page): Promise<boolean> {
   );
 }
 
-async function waitForPerson(page: Page): Promise<void> {
+async function solveCaptcha(page: Page): Promise<void> {
   await page.bringToFront();
   await showCheckBox(page).catch(() => {});
   const box = await findCheckBox(page);
