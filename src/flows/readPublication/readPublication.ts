@@ -50,7 +50,7 @@ export const readPublication = defineFlow({
         return waitForPublicationOrCheck(page);
       });
       if (isChecked) {
-        await step('wait "Sicherheitsabfrage" to be solved', () => solveCaptcha(page));
+        await step('wait for the "Sicherheitsabfrage" to be solved', () => solveCaptcha(page));
       }
       const content = await step("read the publication", () => readContent(page));
       return { publication, content };
